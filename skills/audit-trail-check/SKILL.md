@@ -39,7 +39,7 @@ An audit entry records who did what to which patient's record, and when. HIPAA's
 
 ## Output
 
-One row per database call. Use the line where the call that reads or changes the record starts. If the call is split over several lines, use its first line.
+One row per database call. Use the line where the call that reads or changes the record starts. If the call is split over several lines, use its first line. For an export, use the call that reads the records, not the line that writes the file or the loop that follows.
 
 | File:line | What happens | Read, change, export or delete | What is missing |
 |---|---|---|---|

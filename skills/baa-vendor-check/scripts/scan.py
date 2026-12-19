@@ -6,30 +6,64 @@
 Reads code only. No network calls. It can't tell what is sent, or whether a BAA is signed.
 """
 import json
+import os
 import re
 import sys
+from bisect import bisect_right
 from pathlib import Path
 
+# --- shared by every scan.py, so each skill folder works on its own ---
 SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", ".next", ".venv", "venv", "__pycache__", "coverage"}
 MAX_BYTES = 5_000_000
+
+
+def clean(name):
+    """A file name that is safe to print: no control, direction or undecodable characters."""
+    name = re.sub("[\x00-\x1f\x7f-\x9f\u2028\u2029\u202a-\u202e\u2066-\u2069]", "?", str(name))
+    return name.encode("utf-8", "replace").decode("utf-8")
+
+
+def note(message, name):
+    print(f"{message}: {clean(name)}", file=sys.stderr)
 
 
 def walk(root, extensions):
     """Yield (relative path, text) for each matching file. Says so when it skips one."""
     root = Path(root)
     if not root.exists():
-        sys.exit(f"No such path: {root}")
-    paths = [root] if root.is_file() else sorted(root.rglob("*"))
-    for path in paths:
+        sys.exit(f"No such path: {clean(root)}")
+    if root.is_file():
+        paths = [root]
+        if root.suffix.lower() not in extensions:
+            note("skipped, this script doesn't read that type of file", root)
+    else:
+        paths = []
+        unreadable = lambda error: note("skipped, can't read", os.path.relpath(error.filename, root))
+        for folder, names, files in os.walk(root, onerror=unreadable):
+            names[:] = [n for n in names if n not in SKIP_DIRS]
+            paths += [Path(folder, f) for f in files]
+    for path in sorted(paths):
         relative = path.relative_to(root) if path != root else Path(path.name)
-        if not path.is_file() or path.is_symlink() or SKIP_DIRS & set(relative.parts):
+        if path.suffix.lower() not in extensions or path.name.startswith(".env") or path.is_symlink() or not path.is_file():
             continue
-        if path.suffix.lower() not in extensions or path.name.startswith(".env"):
+        try:
+            if path.stat().st_size > MAX_BYTES:
+                note("skipped, too large", relative)
+                continue
+            raw = path.read_bytes()
+        except OSError:
+            note("skipped, can't read", relative)
             continue
-        if path.stat().st_size > MAX_BYTES:
-            print(f"skipped, too large: {relative}", file=sys.stderr)
-            continue
-        yield relative.as_posix(), path.read_text(encoding="utf-8", errors="replace")
+        text = raw.decode("utf-8", errors="replace")
+        if "\ufffd" in text or "\0" in text:
+            note("not plain UTF-8 text, so results may be incomplete", relative)
+        yield relative.as_posix(), text
+
+
+def line_counter(text):
+    """A function that turns a position in the text into a line number, quickly."""
+    ends = [m.end() for m in re.finditer(r"\r\n|\n|\r", text)]
+    return lambda position: bisect_right(ends, position) + 1
 
 
 def report(findings, as_json):
@@ -39,8 +73,9 @@ def report(findings, as_json):
         print(json.dumps(findings, indent=2))
         return
     for f in findings:
-        print(f"{f['file']}:{f['line']}  {f['type']}")
+        print(f"{clean(f['file'])}:{f['line']}  {f['type']}")
     print(f"{len(findings)} to check")
+# --- end shared ---
 
 
 CODE = {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".py", ".php", ".rb", ".java", ".kt", ".go", ".cs", ".swift", ".dart", ".vue", ".svelte"}
@@ -57,7 +92,9 @@ SDKS = {
     "@deepgram/": "Deepgram", "deepgram": "Deepgram", "elevenlabs": "ElevenLabs", "assemblyai": "AssemblyAI", "pinecone": "Pinecone",
 }
 IMPORT = re.compile(r"""(?:\brequire\(|\bfrom\s+|^\s*import\s+(?:\w+\s+from\s+)?|\bimport\()\s*["']?([@\w][\w@/.\-]*)""", re.M)
-ADDRESS = re.compile(r"https?://([A-Za-z0-9.\-]+)")
+# The first part skips a login, as in https://user:password@host. A login must never be printed.
+ADDRESS = re.compile(r"https?://(?:[^\s/@\"'`]*@)?([A-Za-z0-9.\-]+)(:(?!\d|[${%]))?", re.I)
+VARIABLE_HOST = re.compile(r"https?://[${%]", re.I)
 BY_VARIABLE = re.compile(r"\b(?:fetch|axios(?:\.\w+)?|requests\.\w+|httpx\.\w+|got(?:\.\w+)?)\(\s*(?:process\.env|os\.environ|config|settings)\b")
 OWN = re.compile(
     r"^(?:localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|0\.0\.0\.0)|^[^.]+$|"
@@ -76,15 +113,18 @@ def scan(root):
     for file, text in walk(root, CODE):
         first = {}
         for number, line in enumerate(text.splitlines(), 1):
+            line = re.sub(r"^\s*/\*.*?\*/", "", line)  # a minified file can have code after its first comment
             if re.match(r"\s*(?://|#|\*|/\*)", line):
                 continue
             for match in IMPORT.finditer(line):
                 if vendor := vendor_for(match.group(1)):
                     first.setdefault(f"SDK: {vendor}", number)
-            for host in ADDRESS.findall(line):
-                if not OWN.search(host.lower()):
+            for host, odd in ADDRESS.findall(line):
+                if odd:  # text that isn't a port number after the colon: part of a login
+                    first.setdefault("address with a login in it", number)
+                elif not OWN.search(host.lower()):
                     first.setdefault(f"address: {host.lower()}", number)
-            if BY_VARIABLE.search(line):
+            if BY_VARIABLE.search(line) or VARIABLE_HOST.search(line):
                 first.setdefault("address set by a variable", number)
         findings += [{"skill": "baa-vendor-check", "file": file, "line": n, "type": kind} for kind, n in first.items()]
     return findings

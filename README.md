@@ -73,7 +73,19 @@ python3 skills/tracking-pixel-check/scripts/scan.py your-project
 python3 skills/synthetic-test-data/scripts/scan.py your-project
 ```
 
-They make no network calls and print the file, line and type, never the value. Add `--json` to feed the result into another tool.
+They make no network calls and print the file, line and type, never the value. Add `--json` to feed the result into another tool. Files they can't read or that are over 5 MB are skipped and named.
+
+### Replace test data that looks real
+
+```bash
+python3 skills/synthetic-test-data/scripts/replace.py your-project/tests/fixtures
+```
+
+This shows what would change. Add `--write` to change the files. **Point it at your fixtures folder only, not the whole project,** because it can change any data file inside. Commit your work first so you can undo it.
+
+- It leaves a file alone if it isn't UTF-8 text, or if the result wouldn't be valid JSON.
+- It leaves bare 10-digit numbers alone unless the field is a phone number, because they may be IDs. It lists them for you to check.
+- **It doesn't find everything.** In JSON, FHIR, CSV and YAML it uses the field names. It misses names in SQL rows, HL7, XML and sentences, record numbers in FHIR identifiers, YAML values that run over several lines, and JSON stored inside a string.
 
 ---
 
@@ -149,7 +161,7 @@ The scripts are repeatable: same code in, same answer out. They cover four skill
 | **Total** | 25 | 22 | 3 | 1 |
 <!-- /results:scripts -->
 
-These are the first results we got, and we didn't adjust the scripts afterwards to score better. But the same author wrote the sample and the scripts, so expect more misses on other code. What went wrong:
+We got the same totals on the first run. A later review found bugs the sample didn't show, such as damaged files and slow scans. We fixed those, and the score didn't change. The same author wrote the sample and the scripts, so expect more misses on other code. What went wrong:
 
 - **Missed:** the log line that gets the name through a variable.
 - **Missed:** a name and street inside a sentence in a note.
@@ -173,6 +185,8 @@ A script can't follow meaning, which is why each skill tells Claude to keep look
 <!-- /results:skills -->
 
 **Don't read this as 100% accuracy.** It's one run by one model, Claude Opus 5.5, on a small app. We gave a fresh agent a copy of the app with the answers and the app's README removed, and it followed the six skills. But the mistakes were planted by the same model that wrote the skills, so they're the kind the skills look for. It also had to make some judgment calls: it raised whether any clinician may open any chart as a question, not a finding. It's not proof that the skills would do this well on your code. Expect misses and false alarms.
+
+After that run we made the instructions clearer on a few points, such as which line to report. We haven't repeated the run since.
 
 ### Run the test yourself
 
@@ -198,7 +212,7 @@ Then score it with `python3 tests/score.py --findings my.json`. [Send us the res
 - **See what's outside the code.** Tag managers, hosting logs, database settings and vendor dashboards can all leak patient data. The skills tell Claude to ask about some of these, but a person has to look.
 - **Tell you if a BAA is signed.** They list the companies to ask about.
 - **Give the same answer every time.** Claude can word things differently or miss something on a second run. Only the scripts are repeatable.
-- **Know every language.** The sample covers JavaScript, Python, SQL, HTML, JSON and an HL7 message. The scripts accept more file types, but we've barely tested those.
+- **Know every language.** The sample covers JavaScript, Python, SQL, HTML, JSON and an HL7 message. Small tests cover CSV, YAML and FHIR names too. The scripts accept more file types that we haven't tested.
 
 **A clean result means nothing was found, not that nothing is there.**
 

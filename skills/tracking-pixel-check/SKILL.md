@@ -38,7 +38,7 @@ A tracker on a booking, sign-in or intake page can tell an outside company that 
 
 ## Output
 
-One row per tracker per page. Use the first line in that page that loads or names the tracker. If it comes from a shared file, use the line in the sensitive page that pulls the shared file in, and name the shared file.
+One row per tracker per page. Use the first line in that page that names the tracker or its address. For a snippet written into the page, that's the line inside it with the tracker's function or address, not the `<script>` tag above it. If it comes from a shared file, use the line in the sensitive page that pulls the shared file in, and name the shared file.
 
 | File:line | Tracker | Page and why it's sensitive | How it loads |
 |---|---|---|---|

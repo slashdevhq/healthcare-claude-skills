@@ -39,6 +39,7 @@ Read the person's own code only. Don't send requests to a running system, and do
 | Any signed-in user can open any patient's record | An ID taken from the signed-in session, not from the request |
 | An ID from the request with no ownership check | Ownership enforced inside the database query |
 | A check that runs after the data was sent or changed | A public form that only creates something and returns no record |
+| | Any clinician can open any chart, when the role check is there. That can be the clinic's rule, so **ask** it as a question instead |
 
 ## Output
 
@@ -52,7 +53,7 @@ Put endpoints with no sign-in check first. Prefer a fix inside the query, such a
 ## Stop and ask when
 
 - An endpoint with no sign-in check looks live on the internet. Say so first, before the rest of the report.
-- The business rule isn't in the code, such as whether any clinician may open any chart. Ask, don't guess.
+- The business rule isn't in the code, such as whether any clinician may open any chart. Ask once for the whole app, outside the table. Don't report each endpoint.
 
 ## Finish with
 

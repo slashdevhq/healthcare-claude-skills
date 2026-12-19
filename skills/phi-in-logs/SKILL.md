@@ -22,7 +22,7 @@ PHI means protected health information: patient data that HIPAA protects. It lea
 
 ## Method
 
-1. **Run the helper.** `"${CLAUDE_SKILL_DIR}/scripts/scan.py" <path>` lists lines to check. Open each one and decide.
+1. **Run the helper.** `"${CLAUDE_SKILL_DIR}/scripts/scan.py" <path>` lists lines to check. Open each one and decide. "Cleaned by" means the value goes through a function whose name sounds protective, such as `mask`. Open that function. If it doesn't really remove the data, report the line.
 2. **Follow variables.** The helper only sees one call at a time. Search for every log, print, throw, error-tracking and analytics call yourself, and trace each variable back to where it was built. `const label = patient.name` followed by `logger.info(label)` is a leak.
 3. **Follow wrappers.** Find the project's own logging and tracking functions and check every caller.
 4. **Check web addresses.** Look at redirects, links and request addresses that carry a name, email, date of birth or visit reason after a `?`. Addresses end up in server logs, browser history and analytics.
