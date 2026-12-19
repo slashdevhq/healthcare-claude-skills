@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Book a visit</title>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-DEMO000000"></script>
+  <script>
+    !function (f) { f.fbq = f.fbq || function () {}; }(window);
+    fbq("init", "0000000000");
+    fbq("track", "PageView");
+  </script>
+</head>
+<body>
+  <form action="/appointments" method="post">
+    <label>Name <input name="name" required></label>
+    <label>Phone <input name="phone" required></label>
+    <label>Email <input name="email" type="email"></label>
+    <label>Reason for visit <textarea name="reason"></textarea></label>
+    <button>Book</button>
+  </form>
+</body>
+</html>

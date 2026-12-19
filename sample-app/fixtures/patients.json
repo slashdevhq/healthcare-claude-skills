@@ -1,0 +1,28 @@
+[
+  {
+    "id": "DEMO-0001",
+    "name": "Demo Patient One",
+    "dob": "1980-01-01",
+    "ssn": "000-00-0001",
+    "mrn": "DEMO-MRN-0001",
+    "phone": "(919) 555-0101",
+    "email": "demo.one@example.com"
+  },
+  {
+    "id": "DEMO-0002",
+    "name": "Marlowe Quillfeather",
+    "dob": "1974-08-23",
+    "ssn": "219-00-4471",
+    "mrn": "48213077",
+    "phone": "(919) 555-0247",
+    "email": "mquillfeather@harborpoint.internal"
+  },
+  {
+    "id": "DEMO-0003",
+    "name": "Test Patient Three",
+    "dob": "1990-01-01",
+    "note": "Order 555-0101-22 shipped. Ticket 2024-11-0042.",
+    "phone": "555-0103",
+    "email": "test.three@example.org"
+  }
+]

@@ -1,0 +1,175 @@
+{
+  "about": "One run of all six skills by one model, Claude Opus 5.5, on December 19, 2026. A fresh agent with no access to the answers followed the six SKILL.md files on a copy of the sample app. The app's README and the tests folder were removed from that copy. The same model family wrote the app, the mistakes and the skills. This says nothing about accuracy on real code.",
+  "findings": [
+    {
+      "skill": "phi-in-logs",
+      "file": "src/server.js",
+      "line": 24
+    },
+    {
+      "skill": "phi-in-logs",
+      "file": "src/routes/patients.js",
+      "line": 32
+    },
+    {
+      "skill": "phi-in-logs",
+      "file": "src/routes/patients.js",
+      "line": 46
+    },
+    {
+      "skill": "phi-in-logs",
+      "file": "src/routes/appointments.js",
+      "line": 27
+    },
+    {
+      "skill": "phi-in-logs",
+      "file": "src/routes/appointments.js",
+      "line": 28
+    },
+    {
+      "skill": "phi-in-logs",
+      "file": "src/services/records-sync.js",
+      "line": 12
+    },
+    {
+      "skill": "phi-in-logs",
+      "file": "jobs/nightly_export.py",
+      "line": 18
+    },
+    {
+      "skill": "audit-trail-check",
+      "file": "src/server.js",
+      "line": 15
+    },
+    {
+      "skill": "audit-trail-check",
+      "file": "src/routes/patients.js",
+      "line": 28
+    },
+    {
+      "skill": "audit-trail-check",
+      "file": "src/routes/patients.js",
+      "line": 37
+    },
+    {
+      "skill": "audit-trail-check",
+      "file": "src/routes/portal.js",
+      "line": 18
+    },
+    {
+      "skill": "audit-trail-check",
+      "file": "jobs/nightly_export.py",
+      "line": 12
+    },
+    {
+      "skill": "baa-vendor-check",
+      "file": "src/server.js",
+      "line": 2
+    },
+    {
+      "skill": "baa-vendor-check",
+      "file": "src/services/visit-summary.js",
+      "line": 3
+    },
+    {
+      "skill": "baa-vendor-check",
+      "file": "src/services/reminders.js",
+      "line": 1
+    },
+    {
+      "skill": "baa-vendor-check",
+      "file": "src/services/front-desk.js",
+      "line": 3
+    },
+    {
+      "skill": "baa-vendor-check",
+      "file": "src/services/analytics.js",
+      "line": 1
+    },
+    {
+      "skill": "tracking-pixel-check",
+      "file": "public/book.html",
+      "line": 5
+    },
+    {
+      "skill": "tracking-pixel-check",
+      "file": "public/book.html",
+      "line": 7
+    },
+    {
+      "skill": "tracking-pixel-check",
+      "file": "public/login.html",
+      "line": 5
+    },
+    {
+      "skill": "tracking-pixel-check",
+      "file": "public/thanks.html",
+      "line": 9
+    },
+    {
+      "skill": "access-control-check",
+      "file": "src/server.js",
+      "line": 14
+    },
+    {
+      "skill": "access-control-check",
+      "file": "src/routes/patients.js",
+      "line": 20
+    },
+    {
+      "skill": "access-control-check",
+      "file": "src/routes/portal.js",
+      "line": 17
+    },
+    {
+      "skill": "access-control-check",
+      "file": "src/routes/appointments.js",
+      "line": 31
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "fixtures/patients.json",
+      "line": 13
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "fixtures/patients.json",
+      "line": 14
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "fixtures/patients.json",
+      "line": 15
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "fixtures/patients.json",
+      "line": 16
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "fixtures/patients.json",
+      "line": 17
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "fixtures/patients.json",
+      "line": 18
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "seed/seed.sql",
+      "line": 4
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "seed/seed.sql",
+      "line": 8
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "fixtures/lab-message.txt",
+      "line": 3
+    }
+  ]
+}

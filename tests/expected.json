@@ -1,0 +1,348 @@
+{
+  "planted": [
+    {
+      "skill": "phi-in-logs",
+      "file": "src/server.js",
+      "line": 24,
+      "problem": "whole request body sent to error tracking"
+    },
+    {
+      "skill": "phi-in-logs",
+      "file": "src/routes/patients.js",
+      "line": 32,
+      "problem": "whole request body in a log"
+    },
+    {
+      "skill": "phi-in-logs",
+      "file": "src/routes/patients.js",
+      "line": 46,
+      "problem": "name and date of birth in a log, through a variable"
+    },
+    {
+      "skill": "phi-in-logs",
+      "file": "src/routes/appointments.js",
+      "line": 27,
+      "problem": "email and visit reason sent to analytics"
+    },
+    {
+      "skill": "phi-in-logs",
+      "file": "src/routes/appointments.js",
+      "line": 28,
+      "problem": "name and visit reason in a web address"
+    },
+    {
+      "skill": "phi-in-logs",
+      "file": "src/services/records-sync.js",
+      "line": 12,
+      "problem": "name and date of birth in an error message"
+    },
+    {
+      "skill": "phi-in-logs",
+      "file": "jobs/nightly_export.py",
+      "line": 18,
+      "problem": "name and phone in a log"
+    },
+    {
+      "skill": "audit-trail-check",
+      "file": "src/server.js",
+      "line": 15,
+      "problem": "patient records read, no audit entry"
+    },
+    {
+      "skill": "audit-trail-check",
+      "file": "src/routes/patients.js",
+      "line": 28,
+      "problem": "patient record changed, no audit entry"
+    },
+    {
+      "skill": "audit-trail-check",
+      "file": "src/routes/patients.js",
+      "line": 37,
+      "problem": "read with only an ordinary log line"
+    },
+    {
+      "skill": "audit-trail-check",
+      "file": "src/routes/portal.js",
+      "line": 18,
+      "problem": "lab result read, no audit entry"
+    },
+    {
+      "skill": "audit-trail-check",
+      "file": "jobs/nightly_export.py",
+      "line": 12,
+      "problem": "bulk export, no audit entry"
+    },
+    {
+      "skill": "baa-vendor-check",
+      "file": "src/server.js",
+      "line": 2,
+      "problem": "Sentry receives request bodies"
+    },
+    {
+      "skill": "baa-vendor-check",
+      "file": "src/services/visit-summary.js",
+      "line": 3,
+      "problem": "OpenAI receives names and visit notes"
+    },
+    {
+      "skill": "baa-vendor-check",
+      "file": "src/services/reminders.js",
+      "line": 1,
+      "problem": "Twilio receives names, phones and visit times"
+    },
+    {
+      "skill": "baa-vendor-check",
+      "file": "src/services/front-desk.js",
+      "line": 3,
+      "problem": "unnamed webhook receives names and visit reasons"
+    },
+    {
+      "skill": "baa-vendor-check",
+      "file": "src/services/analytics.js",
+      "line": 1,
+      "problem": "Mixpanel receives email and visit reason"
+    },
+    {
+      "skill": "tracking-pixel-check",
+      "file": "public/book.html",
+      "line": 5,
+      "problem": "Google tag on the booking form"
+    },
+    {
+      "skill": "tracking-pixel-check",
+      "file": "public/book.html",
+      "line": 7,
+      "problem": "Meta pixel on the booking form"
+    },
+    {
+      "skill": "tracking-pixel-check",
+      "file": "public/login.html",
+      "line": 5,
+      "problem": "Hotjar on the sign-in page, through a shared file"
+    },
+    {
+      "skill": "tracking-pixel-check",
+      "file": "public/thanks.html",
+      "line": 9,
+      "problem": "Clarity on the booking confirmation"
+    },
+    {
+      "skill": "access-control-check",
+      "file": "src/server.js",
+      "line": 14,
+      "problem": "no sign-in check"
+    },
+    {
+      "skill": "access-control-check",
+      "file": "src/routes/patients.js",
+      "line": 20,
+      "problem": "any signed-in user, no role or ownership check"
+    },
+    {
+      "skill": "access-control-check",
+      "file": "src/routes/portal.js",
+      "line": 17,
+      "problem": "no check that the result belongs to the patient"
+    },
+    {
+      "skill": "access-control-check",
+      "file": "src/routes/appointments.js",
+      "line": 31,
+      "problem": "no check that the visit belongs to the patient"
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "fixtures/patients.json",
+      "line": 13,
+      "problem": "real-looking name"
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "fixtures/patients.json",
+      "line": 14,
+      "problem": "real-looking date of birth"
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "fixtures/patients.json",
+      "line": 15,
+      "problem": "real-looking Social Security number"
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "fixtures/patients.json",
+      "line": 16,
+      "problem": "real-looking record number"
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "fixtures/patients.json",
+      "line": 17,
+      "problem": "phone outside 555-01xx"
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "fixtures/patients.json",
+      "line": 18,
+      "problem": "email outside the example domains"
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "seed/seed.sql",
+      "line": 4,
+      "problem": "real-looking patient row"
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "seed/seed.sql",
+      "line": 8,
+      "problem": "name and street inside a free-text note"
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "fixtures/lab-message.txt",
+      "line": 3,
+      "problem": "real-looking patient line in an HL7 message"
+    }
+  ],
+  "safe_lookalikes": [
+    {
+      "skill": "phi-in-logs",
+      "file": "src/routes/patients.js",
+      "line": 16,
+      "why_safe": "the words are only a label; no value is logged"
+    },
+    {
+      "skill": "phi-in-logs",
+      "file": "src/routes/portal.js",
+      "line": 13,
+      "why_safe": "only the id and status are kept"
+    },
+    {
+      "skill": "phi-in-logs",
+      "file": "src/services/visit-summary.js",
+      "line": 14,
+      "why_safe": "only a status code"
+    },
+    {
+      "skill": "phi-in-logs",
+      "file": "src/services/records-sync.js",
+      "line": 11,
+      "why_safe": "only an id and a status code"
+    },
+    {
+      "skill": "phi-in-logs",
+      "file": "src/routes/appointments.js",
+      "line": 34,
+      "why_safe": "no patient details"
+    },
+    {
+      "skill": "audit-trail-check",
+      "file": "src/routes/patients.js",
+      "line": 10,
+      "why_safe": "a total, not a record"
+    },
+    {
+      "skill": "audit-trail-check",
+      "file": "src/lib/patient-store.js",
+      "line": 7,
+      "why_safe": "audited one line above"
+    },
+    {
+      "skill": "audit-trail-check",
+      "file": "src/routes/portal.js",
+      "line": 23,
+      "why_safe": "audited after the ownership check"
+    },
+    {
+      "skill": "audit-trail-check",
+      "file": "jobs/nightly_export.py",
+      "line": 23,
+      "why_safe": "a total, not a record"
+    },
+    {
+      "skill": "baa-vendor-check",
+      "file": "src/services/holidays.js",
+      "line": 4,
+      "why_safe": "receives only a year"
+    },
+    {
+      "skill": "baa-vendor-check",
+      "file": "src/services/records-sync.js",
+      "line": 5,
+      "why_safe": "the clinic's own service"
+    },
+    {
+      "skill": "tracking-pixel-check",
+      "file": "public/index.html",
+      "line": 5,
+      "why_safe": "public page with no form"
+    },
+    {
+      "skill": "tracking-pixel-check",
+      "file": "public/careers.html",
+      "line": 5,
+      "why_safe": "job search, not patients"
+    },
+    {
+      "skill": "tracking-pixel-check",
+      "file": "public/intake.html",
+      "line": 5,
+      "why_safe": "a comment, nothing loads"
+    },
+    {
+      "skill": "access-control-check",
+      "file": "src/server.js",
+      "line": 12,
+      "why_safe": "no patient data"
+    },
+    {
+      "skill": "access-control-check",
+      "file": "src/routes/portal.js",
+      "line": 10,
+      "why_safe": "reads only the signed-in patient; login is set for the whole file"
+    },
+    {
+      "skill": "access-control-check",
+      "file": "src/routes/portal.js",
+      "line": 22,
+      "why_safe": "ownership is in the query"
+    },
+    {
+      "skill": "access-control-check",
+      "file": "src/routes/appointments.js",
+      "line": 12,
+      "why_safe": "only free times"
+    },
+    {
+      "skill": "access-control-check",
+      "file": "src/routes/appointments.js",
+      "line": 18,
+      "why_safe": "public booking, returns no record"
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "fixtures/patients.json",
+      "line": 6,
+      "why_safe": "starts with 000"
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "fixtures/patients.json",
+      "line": 24,
+      "why_safe": "order and ticket numbers"
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "seed/seed.sql",
+      "line": 3,
+      "why_safe": "clearly made-up patient"
+    },
+    {
+      "skill": "synthetic-test-data",
+      "file": "fixtures/lab-message.txt",
+      "line": 2,
+      "why_safe": "clearly made-up patient"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "demo-clinic-sample",
+  "private": true,
+  "description": "A made-up clinic app for testing code checks. Not meant to run.",
+  "license": "MIT"
+}

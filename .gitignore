@@ -1,0 +1,9 @@
+__pycache__/
+.env
+.env.*
+.DS_Store
+
+# Exports and database dumps may hold patient data.
+*.csv
+*.dump
+*.bak
