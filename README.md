@@ -73,7 +73,7 @@ python3 skills/tracking-pixel-check/scripts/scan.py your-project
 python3 skills/synthetic-test-data/scripts/scan.py your-project
 ```
 
-They make no network calls and print the file, line and type, never the value. Add `--json` to feed the result into another tool. Files they can't read or that are over 5 MB are skipped and named. The `.claude` folder is skipped too, because the skills live there.
+They make no network calls and print the file, line and type, never the value. Add `--json` to feed the result into another tool. Give them one file or folder at a time. Links, files over 5 MB, files they can't read, and folders called `vendor`, `dist`, `build`, `coverage`, `.next` or `venv` are skipped and named. Four things are skipped without a message: `.env` files, `.git`, `node_modules`, and `.claude`, because the skills live there.
 
 ### What each script can't see
 

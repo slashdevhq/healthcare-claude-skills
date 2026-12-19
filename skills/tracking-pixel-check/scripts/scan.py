@@ -41,11 +41,16 @@ def walk(root, extensions):
         paths = []
         unreadable = lambda error: note("skipped, can't read", os.path.relpath(error.filename, root))
         for folder, names, files in os.walk(root, onerror=unreadable):
+            for name in sorted(SKIP_DIRS & set(names) - {".git", ".claude", "node_modules"}):
+                note("skipped folder", os.path.relpath(Path(folder, name), root))
             names[:] = [n for n in names if n not in SKIP_DIRS]
             paths += [Path(folder, f) for f in files]
     for path in sorted(paths):
         relative = path.relative_to(root) if path != root else Path(path.name)
-        if path.suffix.lower() not in extensions or path.name.startswith(".env") or path.is_symlink() or not path.is_file():
+        if path.is_symlink():
+            note("skipped, it's a link to another place", relative)
+            continue
+        if path.suffix.lower() not in extensions or path.name.startswith(".env") or not path.is_file():
             continue
         try:
             if path.stat().st_size > MAX_BYTES:
@@ -133,6 +138,8 @@ def scan(root):
 
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if a != "--json"]
+    if len(args) > 1:
+        sys.exit("Give one file or folder at a time. Nothing was scanned.")
     found, other = scan(args[0] if args else ".")
     if other and "--json" not in sys.argv:
         print("Trackers in other files. Check whether a sensitive page loads them:")

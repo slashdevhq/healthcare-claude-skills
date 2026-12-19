@@ -278,5 +278,30 @@ class SkillFiles(unittest.TestCase):
             self.assertLessEqual(modules, {"bisect", "functools", "json", "os", "pathlib", "re", "scan", "sys", "typing"}, script)
 
 
+class NothingSkippedSilently(unittest.TestCase):
+    """"0 found" for code that was never read would mislead people."""
+
+    def run_scan(self, script, *args):
+        return subprocess.run([sys.executable, script, *map(str, args)], capture_output=True, text=True)
+
+    def test_every_script(self):
+        scripts = sorted((Path(__file__).resolve().parent.parent / "skills").glob("*/scripts/scan.py"))
+        self.assertEqual(len(scripts), 4)
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder, "app")
+            (root / "lib" / "vendor").mkdir(parents=True)
+            (root / "a.js").write_text("let a = 1\n")
+            (root / "link.js").symlink_to(root / "a.js")
+            for script in scripts:
+                two = self.run_scan(script, root, root)
+                self.assertNotEqual(two.returncode, 0, script)
+                self.assertNotIn("0 found", two.stdout)
+                one = self.run_scan(script, root)
+                said = one.stdout + one.stderr
+                self.assertEqual(one.returncode, 0, said)
+                self.assertIn("link.js", said)
+                self.assertIn(str(Path("lib", "vendor")), said)
+
+
 if __name__ == "__main__":
     unittest.main()
