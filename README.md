@@ -284,9 +284,9 @@ Slashdev does, and so do other companies. Whoever you choose, ask if they'll sig
 | If you need | Start here |
 |---|---|
 | A person to review an app built with AI tools | [AI code security audit](https://slashdev.io/ai-code-security-audit) |
-| Private AI that can work with patient data | [HIPAA-compliant AI](https://slashdev.io/hipaa-compliant-ai) |
-| A patient or clinician app | [Healthcare app development](https://slashdev.io/healthcare-app-development) |
-| A platform for your whole practice | [Healthcare software](https://slashdev.io/software-services/industries/healthcare) |
+| Private AI that can work with patient data | [How we design HIPAA software](https://slashdev.io/healthcare/hipaa-compliant-software-baa) |
+| A first version of a healthcare app | [Healthcare MVP development](https://slashdev.io/healthcare/healthcare-mvp-development) |
+| A platform for your whole practice | [Software for healthcare companies](https://slashdev.io/healthcare) |
 
 Want a second pair of eyes on your app? **[Book a call](https://slashdev.io/book)**.
 
