@@ -1,4 +1,4 @@
-<a href="https://slashdev.io/hipaa-compliant-ai"><img src="assets/banner.jpg" alt="Find HIPAA problems in your code: six free Claude Code skills that check logs, audit trails, vendors, trackers, access and test data. By Slashdev" width="100%"></a>
+<a href="https://slashdev.io/healthcare"><img src="assets/banner.jpg" alt="Find HIPAA problems in your code: six free Claude Code skills that check logs, audit trails, vendors, trackers, access and test data. By Slashdev" width="100%"></a>
 
 # Claude Code skills for HIPAA: check healthcare code for patient data leaks
 
