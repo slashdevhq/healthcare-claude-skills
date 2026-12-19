@@ -43,9 +43,6 @@ class SampleApp(unittest.TestCase):
                     output = run(f"{skill}/scripts/scan.py", APP, *flags)
                     for value in values:
                         self.assertNotIn(value, output)
-        output = run("synthetic-test-data/scripts/replace.py", APP)
-        for value in values:
-            self.assertNotIn(value, output)
 
     def test_readme_tables_match_the_score(self):
         readme = (ROOT / "README.md").read_text()
@@ -101,38 +98,7 @@ class Scripts(unittest.TestCase):
         self.assertEqual(scan_text("synthetic-test-data", "a.json", '{"name": "Blue chair", "price": 4}'), set())
 
 
-class Replace(unittest.TestCase):
-    def setUp(self):
-        self.folder = Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.folder)
-        self.app = self.folder / "app"
-        shutil.copytree(APP, self.app)
-
-    def test_preview_changes_nothing(self):
-        run("synthetic-test-data/scripts/replace.py", self.app)
-        for path in APP.rglob("*"):
-            if path.is_file():
-                self.assertEqual(path.read_bytes(), (self.app / path.relative_to(APP)).read_bytes())
-
-    def test_write_clears_the_findings_and_keeps_the_rest(self):
-        run("synthetic-test-data/scripts/replace.py", self.app, "--write")
-        # The bare number in the HL7 line might not be a phone, so it's reported and left for a person.
-        left = json.loads(run("synthetic-test-data/scripts/scan.py", self.app, "--json"))
-        self.assertEqual([(f["file"], f["line"]) for f in left], [("fixtures/lab-message.txt", 3)])
-        before = json.loads((APP / "fixtures/patients.json").read_text())
-        after = json.loads((self.app / "fixtures/patients.json").read_text())
-        self.assertEqual((before[0], before[2]), (after[0], after[2]))
-        self.assertTrue(all(before[1][k] != after[1][k] for k in ("name", "dob", "ssn", "mrn", "phone", "email")))
-
-    def test_same_value_gets_the_same_fake(self):
-        for name in ("a.json", "b.json"):
-            (self.folder / name).write_text('{"mrn": "77000111", "email": "q@clinic.internal"}')
-        run("synthetic-test-data/scripts/replace.py", self.folder, "--write")
-        self.assertEqual((self.folder / "a.json").read_text(), (self.folder / "b.json").read_text())
-
-
 SCANNERS = ["baa-vendor-check", "phi-in-logs", "synthetic-test-data", "tracking-pixel-check"]
-TEST_DATA = "synthetic-test-data/scripts/"
 
 
 class Robust(unittest.TestCase):
@@ -147,50 +113,13 @@ class Robust(unittest.TestCase):
         path.write_bytes(content if isinstance(content, bytes) else content.encode())
         return path
 
-    def try_run(self, script, *args, timeout=10):
-        return subprocess.run([sys.executable, ROOT / "skills" / script, *map(str, args)], capture_output=True, text=True, timeout=timeout)
+    def scan(self, skill, *args, timeout=10):
+        script = ROOT / "skills" / skill / "scripts" / "scan.py"
+        result = subprocess.run([sys.executable, script, self.folder, *args], capture_output=True, text=True, timeout=timeout)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result
 
-    def replaced(self, name, content):
-        path = self.put(name, content)
-        self.try_run(TEST_DATA + "replace.py", path, "--write")
-        return path.read_bytes()
-
-    # 1. replace.py must never damage a file
-    def test_unquoted_numbers_stay_valid_json(self):
-        data = json.loads(self.replaced("a.json", '{"id": 4155551234, "rate": 212.5551234, "phone": 9195550247, "mrn": 48213077, "ssn": 1.5}'))
-        self.assertEqual((data["id"], data["rate"], data["mrn"], data["ssn"]), (4155551234, 212.5551234, 48213077, 1.5))
-        self.assertRegex(str(data["phone"]), r"^\d{3}55501\d\d$")
-
-    def test_bare_ten_digit_ids_are_kept(self):
-        self.assertIn(b"4155551234", self.replaced("a.csv", "order,email\n4155551234,q@clinic.internal\n"))
-        self.assertIn(b"4155551234", self.replaced("a.sql", "INSERT INTO t VALUES (4155551234, 'q@clinic.internal');\n"))
-
-    def test_escaped_quotes_leave_nothing_behind(self):
-        raw = self.replaced("a.json", r'{"mrn": "X-1", "name": "Marlowe \"Quill\" Feather", "last_name": "O\\"}')
-        self.assertNotIn(b"Feather", raw)
-        self.assertRegex(json.loads(raw)["name"], r"^Demo Patient \d+$")
-        self.assertNotIn(b"Feather", self.replaced("a.csv", 'name,id\n"Marlowe ""Quill"" Feather",7\n'))
-        self.assertNotIn(b"Feather", self.replaced("a.yaml", "mrn: X-1\nname: 'Marlowe ''Quill'' Feather'\n"))
-
-    def test_text_that_is_not_utf8_is_refused(self):
-        original = '{"name": "Zoë", "mrn": "48213077"}'.encode("latin-1")
-        path = self.put("a.json", original)
-        result = self.try_run(TEST_DATA + "replace.py", path, "--write")
-        self.assertEqual(path.read_bytes(), original)
-        self.assertIn("not changed", result.stdout + result.stderr)
-
-    def test_line_endings_and_odd_characters_are_kept(self):
-        raw = self.replaced("a.json", '\r\n{"mrn": "48213077",\r\n"note": "a\u2028b"}\r\n')
-        self.assertEqual(raw, '\r\n{"mrn": "DEMO-MRN-0001",\r\n"note": "a\u2028b"}\r\n'.encode())
-
-    def test_json_that_would_not_parse_is_not_written(self):
-        original = b'{"mrn": "48213077", }'
-        path = self.put("a.json", original)
-        result = self.try_run(TEST_DATA + "replace.py", path, "--write")
-        self.assertEqual(path.read_bytes(), original)
-        self.assertIn("not changed", result.stdout + result.stderr)
-
-    # 2 and 3. Time must grow with the size of the file, not its square
+    # Time must grow with the size of the file, not its square
     def test_long_lines_finish_quickly(self):
         blob = "QWxhZGRpbjpvcGVuU2VzYW1l" * 10_000
         self.put("blob.json", json.dumps({"photo": blob}))
@@ -198,14 +127,17 @@ class Robust(unittest.TestCase):
         self.put("blob.yaml", f"photo: {blob}\n")
         self.put("min.js", "log(a);track(b.email);" * 15_000)
         self.put("page.html", "<!-- /* " * 40_000)
+        self.put("addresses.js", "https://a@" * 30_000 + "\n" + "https://a:b" * 30_000)
+        for n, word in enumerate(("from", "import", "require(", "import(", "fetch(", "log", "raise x", "throw new", "name", "<input name")):
+            for extension in ("js", "json", "yaml", "csv", "txt", "html"):
+                self.put(f"spaces{n}.{extension}", word + " " * 50_000 + "!")
         for skill in SCANNERS:
-            self.try_run(f"{skill}/scripts/scan.py", self.folder, timeout=10)
+            self.scan(skill, timeout=10)
 
-    # 4. Unquoted YAML and FHIR names
+    # Unquoted YAML and FHIR names
     def test_unquoted_yaml(self):
         text = "- name: Marlowe Quillfeather # note\n  dob: 1974-08-23\n  phone: 919-555-0247\n- name: Demo Patient 2\n  dob: 1980-01-01\n"
         self.assertEqual(scan_text("synthetic-test-data", "a.yaml", text), {(1, "name"), (2, "date of birth"), (3, "phone")})
-        self.assertEqual(self.replaced("b.yaml", text).count(b"# note"), 1)
         self.assertEqual(scan_text("synthetic-test-data", "c.yaml", "mrn: DEMO-1\ngiven:\n  - Marlowe\nfamily: [Quillfeather]\n"), {(3, "name"), (4, "name")})
         one_line = "- {id: 7, name: Marlowe Quillfeather, phone: 9195550247}\n"
         self.assertEqual(scan_text("synthetic-test-data", "d.yaml", one_line), {(1, "name"), (1, "phone")})
@@ -214,11 +146,30 @@ class Robust(unittest.TestCase):
         patient = {"resourceType": "Patient", "name": [{"family": "Quillfeather", "given": ["Marlowe", "Demo"]}], "telecom": [{"system": "phone", "value": "9195550247"}]}
         compact = scan_text("synthetic-test-data", "a.json", json.dumps(patient))
         self.assertEqual(compact, {(1, "name"), (1, "phone")})
-        raw = self.replaced("b.json", json.dumps(patient, indent=1))
-        for value in (b"Quillfeather", b"Marlowe", b"9195550247"):
-            self.assertNotIn(value, raw)
+        more = '{"resourceType": "Observation",\n"subject": {"display": "Marlowe Quillfeather"},\n"code": {"display": "Heart rate"},\n"_birthDate": {"extension": [{"valueDateTime": "1974-08-23T01:02:03Z"}]}}'
+        self.assertEqual(scan_text("synthetic-test-data", "b.json", more), {(2, "name"), (4, "date of birth")})
 
-    # 5. Logins inside addresses
+    def test_compact_yaml(self):
+        for text in ('- {"name":"Marlowe Quillfeather","dob":"1974-08-23"}', "{name:Marlowe Quillfeather,dob:1974-08-23}", "a: [{ name: Marlowe Quillfeather, dob: 1974-08-23 }]", "- { name: Marlowe Quillfeather, dob: 1974-08-23,"):
+            self.assertEqual(scan_text("synthetic-test-data", "a.yaml", text + "\n"), {(1, "name"), (1, "date of birth")}, text)
+
+    def test_fields_that_always_hold_a_name(self):
+        for key in ("first_name", "lastName", "surname", "family", "middle", "maiden_name", "preferred", "patient_name", "emergency_contact_name"):
+            self.assertEqual(scan_text("synthetic-test-data", "a.json", json.dumps({key: "Marlowe"})), {(1, "name")}, key)
+            self.assertEqual(scan_text("synthetic-test-data", "a.csv", f"id,{key}\n1,Marlowe\n"), {(2, "name")}, key)
+
+    def test_csv_product_names_are_not_patients(self):
+        self.assertEqual(scan_text("synthetic-test-data", "a.csv", "sku,name,price\n1,Blue chair,4\n"), set())
+        self.assertEqual(scan_text("synthetic-test-data", "b.csv", "name,dob\nMarlowe,1974-08-23\n"), {(2, "name"), (2, "date of birth")})
+
+    def test_numbers_that_look_real(self):
+        self.assertEqual(scan_text("synthetic-test-data", "a.json", '{"ssn": "912-34-5678"}'), {(1, "SSN")})
+        self.assertEqual(scan_text("synthetic-test-data", "c.txt", "SSN219-12-4471"), {(1, "SSN")})
+        for key in ("dob", "date_of_birth", "birthDate", "patient_dob"):
+            self.assertEqual(scan_text("synthetic-test-data", "a.json", json.dumps({key: "1974-08-23"})), {(1, "date of birth")}, key)
+        self.assertEqual(scan_text("synthetic-test-data", "b.json", r'{"note": "Call\n919-555-0247"}'), {(1, "phone")})
+
+    # Logins inside addresses
     def test_addresses_with_a_login(self):
         code = '\n'.join([
             'DSN = "https://0123abcd@o1.ingest.sentry.io/42"',
@@ -226,14 +177,29 @@ class Robust(unittest.TestCase):
             'B = "https://svc.account:hun/ter2@api.vendor.com/v1"',
         ])
         self.put("a.py", code)
-        output = self.try_run("baa-vendor-check/scripts/scan.py", self.folder).stdout
+        output = self.scan("baa-vendor-check").stdout
         for secret in ("0123abcd", "svc", "hunter2", "ter2"):
             self.assertNotIn(secret, output)
-        self.assertIn("a.py:1  address: o1.ingest.sentry.io", output)
-        self.assertIn("a.py:2  address: api.vendor.com", output)
-        self.assertIn("a.py:3  ", output)
+        self.assertIn("a.py:1  address with a login in it: o1.ingest.sentry.io", output)
+        self.assertIn("a.py:2  address with a login in it: api.vendor.com", output)
+        self.assertIn("a.py:3  address with a login in it\n", output)
 
-    # 6. Files that can't be read
+    def test_no_part_of_a_password_is_printed(self):
+        cases = {
+            '"https://svc:p@ss.word1@api.vendor.com/v1"': ": api.vendor.com",
+            '"https://svc.account:123/x@api.vendor.com"': "",
+            '"https://hunter2.tok/en@api.vendor.com"': "",
+            '"https://svc:p@ss.word1" + "@api.vendor.com"': "",
+            '"https://svc:p@ss.word1/x@api.vendor.com"': "",
+            "'https://svc.account:12\"x@api.vendor.com'": ": api.vendor.com",
+            "`https://${user}:${pass}@api.vendor.com/v1`": ": api.vendor.com",
+            '"https://svc.account:p@ss.word1 more@api.vendor.com"': "",
+        }
+        for address, host in cases.items():
+            found = scan_text("baa-vendor-check", "a.js", f"const a = {address};")
+            self.assertEqual(found, {(1, "address with a login in it" + host)}, address)
+
+    # Files that can't be read
     @unittest.skipIf(not hasattr(os, "geteuid") or os.geteuid() == 0, "needs a normal user")
     def test_unreadable_files_are_skipped_and_named(self):
         for name in ("a.js", "a.json", "a.html"):
@@ -241,40 +207,48 @@ class Robust(unittest.TestCase):
         (self.folder / "locked").mkdir(mode=0)
         self.addCleanup((self.folder / "locked").chmod, 0o700)
         for skill in SCANNERS:
-            result = self.try_run(f"{skill}/scripts/scan.py", self.folder)
-            self.assertEqual(result.returncode, 0, result.stderr)
+            result = self.scan(skill)
             self.assertIn("skipped, can't read: a.", result.stderr)
             self.assertIn("skipped, can't read: locked", result.stderr)
 
-    # 7. A cleaning function is a claim to check, not proof
+    # A cleaning function is a claim to check, not proof
     def test_cleaning_functions_are_listed(self):
         found = scan_text("phi-in-logs", "a.js", "logger.info(hashtags(patient.name));\nlogger.info(redact(x.dob), x.email);")
         self.assertEqual(found, {(1, "cleaned by hashtags, check it"), (2, "cleaned by redact, check it"), (2, "patient field in log")})
 
-    # 8. Fake values
+    # Fake values
     def test_real_names_that_contain_a_fake_word(self):
         found = scan_text("synthetic-test-data", "a.json", '{"mrn": "DEMO-1",\n"last_name": "Testa",\n"first_name": "Test"}')
         self.assertEqual(found, {(2, "name")})
 
-    def test_fake_phones_do_not_repeat(self):
-        rows = [{"phone": f"919-555-{n}", "email": f"p{n}@clinic.internal"} for n in range(2000, 2350)]
-        rows.append({"phone": "(201) 555-0101", "email": "demo.1@example.com"})
-        after = json.loads(self.replaced("a.json", json.dumps(rows)))
-        for key in ("phone", "email"):
-            self.assertEqual(len({row[key] for row in after}), len(rows))
-        self.assertTrue(all(re.search(r"555-01\d\d$", row["phone"]) for row in after))
-
-    # 9. File names
+    # File names
     def test_control_characters_in_file_names_are_not_printed(self):
         name = "evil\x1b[31m\nfake.js:1"
         self.put(name + ".js", "logger.info(p.email); fetch(config.url)")
         self.put(name + ".json", '{"email": "q@clinic.internal"}')
         self.put(name + ".html", '<input type="password"><script src="https://www.clarity.ms/tag/x"></script>')
-        for script in [f"{s}/scripts/scan.py" for s in SCANNERS] + [TEST_DATA + "replace.py"]:
-            output = self.try_run(script, self.folder).stdout
+        for skill in SCANNERS:
+            output = self.scan(skill).stdout
             self.assertIn("evil", output)
             self.assertNotIn("\x1b", output)
             self.assertFalse(any(line.startswith("fake.js") for line in output.splitlines()))
+
+    # An empty result must not read as an all-clear
+    def test_zero_found_says_what_the_script_cannot_see(self):
+        readme = (ROOT / "README.md").read_text()
+        for skill in SCANNERS:
+            last = self.scan(skill).stdout.strip().splitlines()[-1]
+            self.assertRegex(last, r"^0 found\. This script can't see .+\.$")
+            self.assertIn(last.removeprefix("0 found. This script can't see ").rstrip("."), readme)
+            as_json = self.scan(skill, "--json")
+            self.assertEqual(json.loads(as_json.stdout), [])
+            self.assertIn("This script can't see", as_json.stderr)
+
+    # People install the skills in .claude
+    def test_installed_skills_are_not_scanned(self):
+        shutil.copytree(APP, self.folder / ".claude" / "skills" / "x")
+        for skill in SCANNERS:
+            self.assertEqual(json.loads(self.scan(skill, "--json").stdout), [])
 
     def test_shared_code_is_the_same_in_every_scanner(self):
         blocks = {re.search(r"# --- shared.*?# --- end shared", (ROOT / "skills" / s / "scripts/scan.py").read_text(), re.S).group() for s in SCANNERS}

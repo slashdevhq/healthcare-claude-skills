@@ -1,5 +1,5 @@
 {
-  "about": "One run of all six skills by one model, Claude Opus 5.5, on December 19, 2026. A fresh agent with no access to the answers followed the six SKILL.md files on a copy of the sample app. The app's README and the tests folder were removed from that copy. The same model family wrote the app, the mistakes and the skills. This says nothing about accuracy on real code.",
+  "about": "Two fresh agents, both Claude Opus 5.5, each ran all six skills once on December 19, 2026, the second after the wording was clarified. Neither had access to the answers: they worked on a copy of the sample app without its README and the tests folder. Both found this same list. Small wording changes came after the second run. The same model family wrote the app, the mistakes and the skills. This says nothing about accuracy on real code.",
   "findings": [
     {
       "skill": "phi-in-logs",

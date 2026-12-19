@@ -25,7 +25,7 @@ Each skill is a short instruction file Claude follows, and four come with a smal
 | [`baa-vendor-check`](skills/baa-vendor-check/SKILL.md) | Which outside companies does this code send patient data to? | Yes |
 | [`tracking-pixel-check`](skills/tracking-pixel-check/SKILL.md) | Are ad or analytics scripts on pages where patients book, sign in or fill in forms? | Yes |
 | [`access-control-check`](skills/access-control-check/SKILL.md) | Can someone open a patient's record without the right to see it? | No |
-| [`synthetic-test-data`](skills/synthetic-test-data/SKILL.md) | Does any test data look like a real patient? If so, swap it for clearly fake data | Yes |
+| [`synthetic-test-data`](skills/synthetic-test-data/SKILL.md) | Does any test data look like a real patient? If so, Claude proposes fake values for you to approve | Yes |
 
 **PHI** means protected health information: patient data that HIPAA protects. A **BAA** is a Business Associate Agreement, the contract you generally need with a company before it handles PHI for you.
 
@@ -60,7 +60,7 @@ Commit that folder and your whole team gets them. To have them in all your proje
 
 You can also just ask: "Which vendors in this code need a BAA?" Claude picks the skill that fits.
 
-**Read a skill before you install it,** here or anywhere else. A skill can give itself permission to use tools. These ask for file reading and search, and for running their own `scan.py`. `synthetic-test-data` asks for its scan only, so Claude needs your permission to change a file unless your own settings already allow it.
+**Read a skill before you install it,** here or anywhere else. A skill can give itself permission to use tools. These ask for file reading and search, and for running their own `scan.py`. `synthetic-test-data` asks for its scan only, and none of them ask to edit files, so Claude needs your permission to change a file unless your own settings already allow it.
 
 ### Use the scripts without Claude
 
@@ -73,19 +73,22 @@ python3 skills/tracking-pixel-check/scripts/scan.py your-project
 python3 skills/synthetic-test-data/scripts/scan.py your-project
 ```
 
-They make no network calls and print the file, line and type, never the value. Add `--json` to feed the result into another tool. Files they can't read or that are over 5 MB are skipped and named.
+They make no network calls and print the file, line and type, never the value. Add `--json` to feed the result into another tool. Files they can't read or that are over 5 MB are skipped and named. The `.claude` folder is skipped too, because the skills live there.
+
+### What each script can't see
+
+**"0 found" isn't an all-clear.** Each script ends by naming what it can't see:
+
+| Script | It can't see |
+|---|---|
+| `baa-vendor-check` | what is sent, vendors and SDKs it doesn't know, settings files, or whether a BAA is signed |
+| `phi-in-logs` | values that pass through a variable first, the project's own logging functions, or tracking tools it doesn't know |
+| `synthetic-test-data` | names in SQL rows, HL7, XML or sentences, a lone "name" field with no other patient field in the file, record numbers in FHIR identifiers, YAML values over several lines, JSON stored inside a string, or test data inside code |
+| `tracking-pixel-check` | trackers that arrive through a shared file, a tag manager or an embedded tool, or trackers it doesn't know |
 
 ### Replace test data that looks real
 
-```bash
-python3 skills/synthetic-test-data/scripts/replace.py your-project/tests/fixtures
-```
-
-This shows what would change. Add `--write` to change the files. **Point it at your fixtures folder only, not the whole project,** because it can change any data file inside. Commit your work first so you can undo it.
-
-- It leaves a file alone if it isn't UTF-8 text, or if the result wouldn't be valid JSON.
-- It leaves bare 10-digit numbers alone unless the field is a phone number, because they may be IDs. It lists them for you to check.
-- **It doesn't find everything.** In JSON, FHIR, CSV and YAML it uses the field names. It misses names in SQL rows, HL7, XML and sentences, record numbers in FHIR identifiers, YAML values that run over several lines, and JSON stored inside a string.
+No script changes your files. `synthetic-test-data` has Claude propose the edits for one file at a time. You approve them, and Claude then checks that the file still parses, has the same number of records, and no longer shows up in the scan. Commit your work first so you can undo it.
 
 ---
 
@@ -161,7 +164,7 @@ The scripts are repeatable: same code in, same answer out. They cover four skill
 | **Total** | 25 | 22 | 3 | 1 |
 <!-- /results:scripts -->
 
-We got the same totals on the first run. A later review found bugs the sample didn't show, such as damaged files and slow scans. We fixed those, and the score didn't change. The same author wrote the sample and the scripts, so expect more misses on other code. What went wrong:
+We got the same totals on the first run. Later reviews found bugs the sample didn't show, such as slow scans and missed name fields. We fixed those, and the score didn't change. We also removed a script that replaced values in bulk, because it could damage files. The same author wrote the sample and the scripts, so expect more misses on other code. What went wrong:
 
 - **Missed:** the log line that gets the name through a variable.
 - **Missed:** a name and street inside a sentence in a note.
@@ -184,9 +187,7 @@ A script can't follow meaning, which is why each skill tells Claude to keep look
 | **Total** | 34 | 34 | 0 | 0 |
 <!-- /results:skills -->
 
-**Don't read this as 100% accuracy.** It's one run by one model, Claude Opus 5.5, on a small app. We gave a fresh agent a copy of the app with the answers and the app's README removed, and it followed the six skills. But the mistakes were planted by the same model that wrote the skills, so they're the kind the skills look for. It also had to make some judgment calls: it raised whether any clinician may open any chart as a question, not a finding. It's not proof that the skills would do this well on your code. Expect misses and false alarms.
-
-After that run we made the instructions clearer on a few points, such as which line to report. We haven't repeated the run since.
+**Don't read this as 100% accuracy.** It's one model, Claude Opus 5.5, on a small app. Two fresh agents each ran the six skills once, on a copy of the app with the answers and the app's README removed. The second ran after we clarified the wording. Both found all 34, with no false alarms. We've made small wording changes since then, so the exact text here hasn't been run. But the mistakes were planted by the same model that wrote the skills, so they're the kind the skills look for. The first agent also had to make some judgment calls: it raised whether any clinician may open any chart as a question, not a finding. It's not proof that the skills would do this well on your code. Expect misses and false alarms.
 
 ### Run the test yourself
 
@@ -254,7 +255,7 @@ Ask your lawyer, because the answer depends on the page and what is sent. As a c
 It should be obvious at a glance: `Demo Patient 1`, `demo.1@example.com`, a phone number from `555-0100` to `555-0199`, and a Social Security number starting with `000`, which [the Social Security Administration lists as invalid](https://secure.ssa.gov/poms.nsf/lnx/0110201035).
 
 **Do the skills change my code?**
-Not unless you ask. They report first. The only script that can edit files is `replace.py` in `synthetic-test-data`, and it only previews changes until you add `--write`.
+Not unless you ask. They report first, and none of the scripts can edit files. `synthetic-test-data` proposes edits one file at a time and waits for your approval.
 
 **Do these work with other AI coding tools?**
 We only used them with Claude. The skill files stick to the fields in the open [Agent Skills](https://agentskills.io) format, so other tools that support it may read them. The scripts work without any AI tool.
@@ -270,7 +271,7 @@ Slashdev does, and so do other companies. Whoever you choose, ask if they'll sig
 - The clinic, patients and records are made up. Some records look real on purpose, because finding them is the test.
 - We checked the skill format against [Claude Code's own docs](https://code.claude.com/docs/en/skills).
 - Tests check the scripts, the scoring and the numbers in the tables above. They also check that the scripts never print the planted patient values.
-- **Not tested:** real healthcare apps, large codebases, other AI models, or repeated runs to see how much the answers vary.
+- **Not tested:** real healthcare apps, large codebases, other AI models, or enough repeated runs to see how much the answers vary.
 
 **Found a miss or a false alarm?** [Tell us](CONTRIBUTING.md), with a made-up example. **This is general information, not legal advice.**
 

@@ -63,7 +63,7 @@ def main():
     findings, covered = run_scripts()
     show("Helper scripts alone (run just now)", score(findings, expected, covered))
     saved = json.loads((ROOT / "tests" / "judged_findings.json").read_text())
-    show("Full skills (saved run, one model, one time)", score(saved["findings"], expected, SKILLS))
+    show("Full skills (saved findings, one model)", score(saved["findings"], expected, SKILLS))
     print("\n" + saved["about"])
 
 

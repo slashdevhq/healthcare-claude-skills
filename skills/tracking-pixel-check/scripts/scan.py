@@ -14,7 +14,7 @@ from bisect import bisect_right
 from pathlib import Path
 
 # --- shared by every scan.py, so each skill folder works on its own ---
-SKIP_DIRS = {".git", "node_modules", "vendor", "dist", "build", ".next", ".venv", "venv", "__pycache__", "coverage"}
+SKIP_DIRS = {".git", ".claude", "node_modules", "vendor", "dist", "build", ".next", ".venv", "venv", "__pycache__", "coverage"}
 MAX_BYTES = 5_000_000
 
 
@@ -67,16 +67,20 @@ def line_counter(text):
     return lambda position: bisect_right(ends, position) + 1
 
 
-def report(findings, as_json):
-    """Print file, line and type. Never the value itself."""
+def report(findings, as_json, cannot_see):
+    """Print file, line and type, never the value itself. Always say what the script can't see, so 0 isn't an all-clear."""
+    limits = f"This script can't see {cannot_see}."
     findings = sorted(findings, key=lambda f: (f["file"], f["line"], f["type"]))
     if as_json:
         print(json.dumps(findings, indent=2))
+        print(limits, file=sys.stderr)
         return
     for f in findings:
         print(f"{clean(f['file'])}:{f['line']}  {f['type']}")
-    print(f"{len(findings)} to check")
+    print(f"{len(findings)} found. {limits}")
 # --- end shared ---
+
+CANNOT_SEE = "trackers that arrive through a shared file, a tag manager or an embedded tool, or trackers it doesn't know"
 
 
 PAGES = {".html", ".htm", ".jsx", ".tsx", ".vue", ".svelte", ".astro", ".php", ".erb", ".ejs", ".hbs", ".twig", ".liquid", ".cshtml"}
@@ -130,8 +134,9 @@ def scan(root):
 if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if a != "--json"]
     found, other = scan(args[0] if args else ".")
-    report(found, "--json" in sys.argv)
     if other and "--json" not in sys.argv:
-        print("\nTrackers in other files. Check whether a sensitive page loads them:")
+        print("Trackers in other files. Check whether a sensitive page loads them:")
         for row in other:
             print(f"{clean(row['file'])}:{row['line']}  {row['type']}")
+        print("\nTrackers on sensitive pages:")
+    report(found, "--json" in sys.argv, CANNOT_SEE)
